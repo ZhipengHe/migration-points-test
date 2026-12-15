@@ -42,7 +42,6 @@ export function Header({ activeView, onChangeView }: HeaderProps) {
 
   return (
     <header className={`${styles.header} noPrint`}>
-      <div className={styles.accentBar} aria-hidden="true" />
       <div className={styles.inner}>
         <button
           type="button"

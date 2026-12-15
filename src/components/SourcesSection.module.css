@@ -103,6 +103,15 @@
   line-height: 1.45;
 }
 
+.privacyLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--gain-text);
+}
+
 .makerLinks {
   display: flex;
   flex-wrap: wrap;

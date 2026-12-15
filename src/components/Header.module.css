@@ -6,17 +6,6 @@
   border-bottom: 1px solid var(--border);
 }
 
-.accentBar {
-  height: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--series-new-fill) 0%,
-    var(--series-new-fill) 82%,
-    var(--focus-gold) 82%,
-    var(--focus-gold) 100%
-  );
-}
-
 .inner {
   max-width: var(--page-max);
   margin: 0 auto;

@@ -46,6 +46,13 @@ export function SourcesSection({ detailed = false }: SourcesSectionProps) {
             <p className={styles.tagline}>
               Current Schedule 6D vs 1 July 2027 (Subclass 189, 190 &amp; 491)
             </p>
+            <div className={styles.privacyLine}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+              <span>100% local &amp; offline · no data leaves your browser</span>
+            </div>
             <div className={styles.makerLinks}>
               <span>
                 Built by{' '}
@@ -116,10 +123,6 @@ export function SourcesSection({ detailed = false }: SourcesSectionProps) {
               <li>
                 <span className={styles.metaKey}>Priority &amp; state lists</span>
                 <span>Pending</span>
-              </li>
-              <li>
-                <span className={styles.metaKey}>Privacy</span>
-                <span>100% local · offline</span>
               </li>
             </ul>
           </div>
