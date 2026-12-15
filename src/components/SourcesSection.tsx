@@ -85,7 +85,7 @@ export function SourcesSection({ detailed = false }: SourcesSectionProps) {
                 </a>
               </li>
               <li>
-                Home Affairs:{' '}
+                Home Affairs: Subclass{' '}
                 <a href={SOURCES.homeAffairs189.url} target="_blank" rel="noreferrer">
                   189
                 </a>
