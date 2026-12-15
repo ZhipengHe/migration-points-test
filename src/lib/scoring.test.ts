@@ -15,6 +15,7 @@ import {
   scoreAge,
   scoreWork,
 } from './scoring';
+import { buildShareUrl, readProfileFromUrl } from './urlState';
 
 describe('12 sample applicants (verified against F2026L01742 & Home Affairs)', () => {
   for (const sample of SAMPLE_APPLICANTS) {
@@ -199,5 +200,21 @@ describe('levers and sample evaluation helpers', () => {
       newTotal: 102,
       pendingNewPoints: 15,
     });
+  });
+
+  it('builds a complete round-trip share URL for default and zero-work profiles', () => {
+    const url = buildShareUrl(DEFAULT_PROFILE, 'https://skilled-points.zhipe.ng/');
+    expect(url).toContain('?v=189&');
+    expect(url).toContain('en=proficient');
+    expect(readProfileFromUrl(url.slice(url.indexOf('?')))).toEqual(DEFAULT_PROFILE);
+
+    const bonusStacker: ApplicantProfile = {
+      ...PRESET_PROFILES.find((p) => p.id === 'bonus-stacker')!.profile,
+      dob: '2001-01-15',
+      invitationDate: '2027-07-01',
+    };
+    const bsUrl = buildShareUrl(bonusStacker, 'https://skilled-points.zhipe.ng/');
+    expect(bsUrl).toContain('aw=0');
+    expect(readProfileFromUrl(bsUrl.slice(bsUrl.indexOf('?')))).toEqual(bonusStacker);
   });
 });

@@ -12,6 +12,7 @@ import {
   type ScoreResult,
 } from '../lib/scoring';
 import { useAnimatedNumber } from '../lib/useAnimatedNumber';
+import { buildShareUrl } from '../lib/urlState';
 import { FactorBreakdown } from './FactorBreakdown';
 import { PointsRuler } from './PointsRuler';
 import { QueueReshuffle } from './QueueReshuffle';
@@ -41,7 +42,7 @@ function formatPlainTextSummary(
   ];
 
   if (!result.eligible) {
-    return [...header, result.ineligibilityReason ?? 'Not eligible at this age.', '', window.location.href].join('\n');
+    return [...header, result.ineligibilityReason ?? 'Not eligible at this age.', '', buildShareUrl(profile)].join('\n');
   }
 
   const factorLines = result.lines.map((l) => {
@@ -68,7 +69,7 @@ function formatPlainTextSummary(
     ...factorLines,
     ...(leverLines.length > 0 ? ['', 'Top gains (2027):', ...leverLines] : []),
     '',
-    window.location.href,
+    buildShareUrl(profile),
     'General information only, not migration advice (F2026L01742 & Home Affairs).',
   ].join('\n');
 }
@@ -126,7 +127,7 @@ export function ScoreWorkspace({
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(buildShareUrl(profile));
       triggerFeedback('link');
     } catch {
       // Clipboard unavailable

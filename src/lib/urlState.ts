@@ -77,6 +77,37 @@ export function readProfileFromUrl(search: string): ApplicantProfile {
   return p;
 }
 
+export function buildShareUrl(profile: ApplicantProfile, originAndPath?: string): string {
+  const params = new URLSearchParams();
+  params.set('v', profile.subclass);
+  params.set('dob', profile.dob);
+  if (profile.invitationDate !== DEFAULT_PROFILE.invitationDate) {
+    params.set('inv', profile.invitationDate);
+  }
+  params.set('en', profile.english);
+  params.set('ed', profile.education);
+  params.set('aw', String(profile.australianWorkMonths));
+  if (profile.overseasWorkMonths > 0) params.set('ow', String(profile.overseasWorkMonths));
+  params.set('sl', String(profile.skillLevel));
+  params.set('as', profile.australianStudy ? '1' : '0');
+  if (profile.communityLanguage) params.set('cl', '1');
+  if (profile.regionalStudy) params.set('rs', '1');
+  if (profile.specialistStem) params.set('st', '1');
+  if (profile.professionalYear) params.set('py', '1');
+  params.set('pt', profile.partner);
+  if (profile.partnerHasSkillsAssessment) params.set('psa', '1');
+  if (profile.prioritySkills) params.set('pr', '1');
+  if (profile.allowPriorityStacking) params.set('stk', '1');
+  if (profile.stateGroup && (profile.subclass === '190' || profile.subclass === '491')) {
+    params.set('sg', String(profile.stateGroup));
+  }
+
+  const base =
+    originAndPath ??
+    (typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '/');
+  return `${base}?${params.toString()}`;
+}
+
 export function writeProfileToUrl(profile: ApplicantProfile, tab: 'calculator' | 'impact' | 'rules'): void {
   const params = new URLSearchParams();
 
