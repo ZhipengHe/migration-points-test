@@ -1,5 +1,5 @@
 .footer {
-  margin-top: var(--space-6);
+  margin-top: var(--space-7);
   border-top: 1px solid var(--border);
   background: var(--ground);
 }
@@ -7,68 +7,194 @@
 .inner {
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: var(--space-5) var(--gutter);
+  padding: var(--space-6) var(--gutter) var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6);
-  padding-bottom: var(--space-4);
+/* Detailed legislative footnotes strip (shown on Official Rules view) */
+.rulesStrip {
+  padding-bottom: var(--space-5);
   border-bottom: 1px solid var(--border);
-}
-
-@media (max-width: 720px) {
-  .grid {
-    grid-template-columns: 1fr;
-    gap: var(--space-4);
-  }
-}
-
-.subhead {
-  font-size: var(--text-xs);
-  font-weight: 750;
-  color: var(--ink);
-  margin-bottom: var(--space-2);
-}
-
-.list {
-  margin: 0;
-  padding-left: 1.1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: var(--space-3);
+}
+
+.notesGrid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-6);
+}
+
+.noteItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.noteItem dt {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.noteItem dd {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+/* Main 3-column structured footer */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.15fr) minmax(0, 0.9fr);
+  gap: var(--space-5) var(--space-6);
+  align-items: start;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.brandRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.brandMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.markOld {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.8px solid var(--ink);
+  background: var(--ground);
+}
+
+.markNew {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--series-new-fill);
+}
+
+.brandName {
+  font-size: var(--text-sm);
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.tagline {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.makerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+
+.strongLink {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.dot {
+  color: var(--border-strong);
+}
+
+.repoLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.colHeading {
+  font-size: 0.72rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.linkList,
+.metaList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
   font-size: var(--text-xs);
   color: var(--muted);
 }
 
-.list strong {
+.linkList a {
   color: var(--ink);
 }
 
-.compactBar {
+.metaList li {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
   justify-content: space-between;
+  align-items: baseline;
   gap: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.28rem;
+}
+
+.metaList li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.metaKey {
+  color: var(--muted);
+}
+
+.metaList li > span:last-child {
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Bottom quiet legal bar */
+.legalBar {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
 }
 
 .disclaimer {
   font-size: var(--text-xs);
   color: var(--muted);
-  max-width: 68ch;
+  line-height: 1.5;
+  max-width: none;
 }
 
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--text-xs);
-  color: var(--muted);
-  white-space: nowrap;
+@media (max-width: 780px) {
+  .notesGrid,
+  .columns {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
 }

@@ -4,12 +4,14 @@
   "compatibility_date": "2026-12-15",
   "workers_dev": false,
   "preview_urls": true,
+  "routes": [
+    {
+      "pattern": "skilled-points.zhipe.ng",
+      "custom_domain": true
+    }
+  ],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
   }
-  // Attach your custom domain in the Cloudflare Dashboard, or uncomment below:
-  // "routes": [
-  //   { "pattern": "points.example.com", "custom_domain": true }
-  // ]
 }

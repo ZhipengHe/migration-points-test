@@ -23,6 +23,14 @@ export const SOURCES = {
     title: 'Home Affairs: Points table for Skilled Work Regional visa (subclass 491)',
     url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-491/points-table',
   },
+  repository: {
+    title: 'GitHub repository',
+    url: 'https://github.com/ZhipengHe/migration-points-test',
+  },
+  author: {
+    name: 'Zhipeng He',
+    url: 'https://zhipenghe.me',
+  },
   lastChecked: '2026-12-15',
 } as const;
 
