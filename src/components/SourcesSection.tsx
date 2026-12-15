@@ -117,6 +117,10 @@ export function SourcesSection({ detailed = false }: SourcesSectionProps) {
                 <span className={styles.metaKey}>Priority &amp; state lists</span>
                 <span>Pending</span>
               </li>
+              <li>
+                <span className={styles.metaKey}>Privacy</span>
+                <span>100% local · offline</span>
+              </li>
             </ul>
           </div>
         </div>

@@ -24,7 +24,9 @@ pnpm build && pnpm dlx wrangler deploy
 
 ## Structure
 
-The site is organised into three focused views synced in the URL (`?tab=impact`, `?tab=rules`), with the interactive calculator and live score workspace immediately above the fold:
+The site is organised into three focused views (`#impact`, `#rules`, and default calculator view), with zero runtime outbound network calls:
+
+- **100% client-side & offline-ready:** Calculations run locally in the browser, inputs persist only in `localStorage`, shared links encode your profile in the URL fragment (`#pz=` / `#p=`, never sent to servers or CDN logs), static assets are cached for offline use via [`public/sw.js`](public/sw.js), and [`public/_headers`](public/_headers) enforces `Content-Security-Policy` (`connect-src 'self'`) and `Referrer-Policy: no-referrer`.
 
 1. **My Score (default view):** Seven representative applicant presets, a compact calculator form enforcing statutory dependencies (Australian study prerequisites, combined 10-year work window, partner skills assessment under current law, and unpublished rules drawer), a live scoreboard comparing current vs 1 July 2027 totals and share of maximum, a ceiling-aware points ruler, contextual Link / Summary / PDF export, and four in-place tabs (`Breakdown`, `Before vs after`, `Gain points`, `Queue rank`).
 2. **Who Wins & Loses:** Three focused visualizations: a diverging policy-shift bar chart (`Where the points moved`), an interactive rank slopegraph and normalized `% of max` comparison with per-profile factor attribution chips (`Who overtakes whom`), and the 18–45 age cliff step chart (`The age cliff`).

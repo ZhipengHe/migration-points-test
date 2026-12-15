@@ -8,25 +8,64 @@ import { ScoreWorkspace } from './components/ScoreWorkspace';
 import { SourcesSection } from './components/SourcesSection';
 import { PRESET_PROFILES, type ApplicantProfile } from './data/pointsTables';
 import { computeScoreLevers, dobForAgeOnDate, evaluateProfile } from './lib/scoring';
-import { readProfileFromUrl, writeProfileToUrl } from './lib/urlState';
+import {
+  decodeShareHash,
+  hasLegacyProfileParams,
+  loadStoredProfile,
+  readProfileFromUrl,
+  saveStoredProfile,
+} from './lib/urlState';
 import styles from './App.module.css';
 
 function initialActiveView(): ActiveView {
   if (typeof window === 'undefined') return 'calculator';
+  const hash = window.location.hash.replace(/^#/, '');
+  if (hash === 'impact' || hash === 'rules') return hash;
   const t = new URLSearchParams(window.location.search).get('tab');
   return t === 'impact' || t === 'rules' ? t : 'calculator';
 }
 
+function initialProfile(): ApplicantProfile {
+  if (typeof window === 'undefined') return loadStoredProfile();
+  if (hasLegacyProfileParams(window.location.hash)) {
+    return readProfileFromUrl(window.location.hash);
+  }
+  if (hasLegacyProfileParams(window.location.search)) {
+    return readProfileFromUrl(window.location.search);
+  }
+  return loadStoredProfile();
+}
+
 export function App() {
   const [activeView, setActiveView] = useState<ActiveView>(initialActiveView);
-  const [profile, setProfile] = useState<ApplicantProfile>(() =>
-    readProfileFromUrl(typeof window === 'undefined' ? '' : window.location.search),
-  );
+  const [profile, setProfile] = useState<ApplicantProfile>(initialProfile);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
 
   useEffect(() => {
-    writeProfileToUrl(profile, activeView);
-  }, [profile, activeView]);
+    saveStoredProfile(profile);
+  }, [profile]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const applyHash = async () => {
+      const hash = window.location.hash;
+      const decoded = await decodeShareHash(hash);
+      if (cancelled) return;
+      if (decoded) {
+        setActivePresetId(null);
+        setProfile(decoded);
+        setActiveView('calculator');
+      } else if (hash === '#impact' || hash === '#rules') {
+        setActiveView(hash.slice(1) as ActiveView);
+      }
+    };
+    void applyHash();
+    window.addEventListener('hashchange', applyHash);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('hashchange', applyHash);
+    };
+  }, []);
 
   const result = useMemo(() => evaluateProfile(profile), [profile]);
   const levers = useMemo(() => computeScoreLevers(profile), [profile]);
@@ -49,6 +88,9 @@ export function App() {
 
   const handleSwitchView = (view: ActiveView) => {
     setActiveView(view);
+    const nextUrl =
+      view === 'calculator' ? window.location.pathname : `${window.location.pathname}#${view}`;
+    window.history.replaceState(null, '', nextUrl);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

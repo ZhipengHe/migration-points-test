@@ -15,7 +15,7 @@ import {
   scoreAge,
   scoreWork,
 } from './scoring';
-import { buildShareUrl, readProfileFromUrl } from './urlState';
+import { createShareUrl, decodeShareHash, readProfileFromUrl } from './urlState';
 
 describe('12 sample applicants (verified against F2026L01742 & Home Affairs)', () => {
   for (const sample of SAMPLE_APPLICANTS) {
@@ -202,19 +202,35 @@ describe('levers and sample evaluation helpers', () => {
     });
   });
 
-  it('builds a complete round-trip share URL for default and zero-work profiles', () => {
-    const url = buildShareUrl(DEFAULT_PROFILE, 'https://skilled-points.zhipe.ng/');
-    expect(url).toContain('?v=189&');
-    expect(url).toContain('en=proficient');
-    expect(readProfileFromUrl(url.slice(url.indexOf('?')))).toEqual(DEFAULT_PROFILE);
+  it('encodes and decodes hash-only share URLs without exposing query params or raw DOB', async () => {
+    const url = await createShareUrl(DEFAULT_PROFILE, 'https://skilled-points.zhipe.ng/');
+    expect(url).toMatch(/^https:\/\/skilled-points\.zhipe\.ng\/#pz?=/);
+    expect(url).not.toContain('?');
+    expect(url).not.toContain(DEFAULT_PROFILE.dob);
+    const decoded = await decodeShareHash(url.slice(url.indexOf('#')));
+    expect(decoded).toEqual(DEFAULT_PROFILE);
 
     const bonusStacker: ApplicantProfile = {
       ...PRESET_PROFILES.find((p) => p.id === 'bonus-stacker')!.profile,
       dob: '2001-01-15',
       invitationDate: '2027-07-01',
     };
-    const bsUrl = buildShareUrl(bonusStacker, 'https://skilled-points.zhipe.ng/');
-    expect(bsUrl).toContain('aw=0');
-    expect(readProfileFromUrl(bsUrl.slice(bsUrl.indexOf('?')))).toEqual(bonusStacker);
+    const bsUrl = await createShareUrl(bonusStacker, 'https://skilled-points.zhipe.ng/');
+    expect(await decodeShareHash(bsUrl.slice(bsUrl.indexOf('#')))).toEqual(bonusStacker);
+
+    const regional491: ApplicantProfile = {
+      ...PRESET_PROFILES.find((p) => p.id === 'regional-491')!.profile,
+      dob: '1995-05-01',
+      invitationDate: '2027-07-01',
+    };
+    const r491Url = await createShareUrl(regional491, 'https://skilled-points.zhipe.ng/');
+    expect(await decodeShareHash(r491Url.slice(r491Url.indexOf('#')))).toEqual(regional491);
+
+    expect(await decodeShareHash('#pz=not-valid-base64!!!')).toBeNull();
+    expect(readProfileFromUrl('?v=189&aw=0&en=superior')).toMatchObject({
+      subclass: '189',
+      australianWorkMonths: 0,
+      english: 'superior',
+    });
   });
 });

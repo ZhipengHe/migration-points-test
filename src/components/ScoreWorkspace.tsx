@@ -12,7 +12,7 @@ import {
   type ScoreResult,
 } from '../lib/scoring';
 import { useAnimatedNumber } from '../lib/useAnimatedNumber';
-import { buildShareUrl } from '../lib/urlState';
+import { createShareUrl } from '../lib/urlState';
 import { FactorBreakdown } from './FactorBreakdown';
 import { PointsRuler } from './PointsRuler';
 import { QueueReshuffle } from './QueueReshuffle';
@@ -34,6 +34,7 @@ function formatPlainTextSummary(
   result: ScoreResult,
   standingLabel: string,
   levers: ScoreLever[],
+  shareUrl: string,
 ): string {
   const header = [
     `Australian Skilled Migration Points Test (Subclass ${profile.subclass})`,
@@ -42,7 +43,7 @@ function formatPlainTextSummary(
   ];
 
   if (!result.eligible) {
-    return [...header, result.ineligibilityReason ?? 'Not eligible at this age.', '', buildShareUrl(profile)].join('\n');
+    return [...header, result.ineligibilityReason ?? 'Not eligible at this age.', '', shareUrl].join('\n');
   }
 
   const factorLines = result.lines.map((l) => {
@@ -69,7 +70,7 @@ function formatPlainTextSummary(
     ...factorLines,
     ...(leverLines.length > 0 ? ['', 'Top gains (2027):', ...leverLines] : []),
     '',
-    buildShareUrl(profile),
+    shareUrl,
     'General information only, not migration advice (F2026L01742 & Home Affairs).',
   ].join('\n');
 }
@@ -127,7 +128,8 @@ export function ScoreWorkspace({
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(buildShareUrl(profile));
+      const shareUrl = await createShareUrl(profile);
+      await navigator.clipboard.writeText(shareUrl);
       triggerFeedback('link');
     } catch {
       // Clipboard unavailable
@@ -136,7 +138,8 @@ export function ScoreWorkspace({
 
   const handleCopySummary = async () => {
     try {
-      const text = formatPlainTextSummary(profile, result, standingLabel, levers);
+      const shareUrl = await createShareUrl(profile);
+      const text = formatPlainTextSummary(profile, result, standingLabel, levers, shareUrl);
       await navigator.clipboard.writeText(text);
       triggerFeedback('summary');
     } catch {
