@@ -1,0 +1,184 @@
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* Light & dark editorial neutral palette */
+  --canvas-light: #f6f7f8;
+  --canvas-dark: #0b0f14;
+
+  --ground-light: #ffffff;
+  --ground-dark: #12171d;
+
+  --surface-light: #edf0f3;
+  --surface-dark: #19212a;
+
+  --surface-raised-light: #e2e7ec;
+  --surface-raised-dark: #232d38;
+
+  --ink-light: #111820;
+  --ink-dark: #ecf0f4;
+
+  --muted-light: #525e69;
+  --muted-dark: #9aa6b2;
+
+  --border-light: #d7dee5;
+  --border-dark: #26313d;
+
+  --border-strong-light: #adb8c4;
+  --border-strong-dark: #3f4e5e;
+
+  /* Role 1: 1 July 2027 series identity & UI active accent (Deep Ocean Blue) */
+  --series-new-text-light: #1557a0;
+  --series-new-text-dark: #74b6ff;
+
+  --series-new-fill-light: #1a63b5;
+  --series-new-fill-dark: #5ba3f5;
+
+  --series-new-tint-light: #ebf3fc;
+  --series-new-tint-dark: #14263b;
+
+  /* Role 2a: Increase / gain / climbs queue (Teal-Green) */
+  --gain-text-light: #0b7357;
+  --gain-text-dark: #42d4ab;
+
+  --gain-fill-light: #0f8263;
+  --gain-fill-dark: #35c49b;
+
+  --gain-tint-light: #e6f5f0;
+  --gain-tint-dark: #112e27;
+
+  /* Role 2b: Decrease / cut / loses ground (Berry Crimson) */
+  --loss-text-light: #b4233c;
+  --loss-text-dark: #f67c92;
+
+  --loss-fill-light: #c42b45;
+  --loss-fill-dark: #ee6b83;
+
+  --loss-tint-light: #fcecef;
+  --loss-tint-dark: #361820;
+
+  /* Role 3: Pending / unpublished ministerial rules (Slate) */
+  --pending-stroke-light: #5c6978;
+  --pending-stroke-dark: #97a5b5;
+
+  /* Role 4: Keyboard focus ring (Australian gold + ink) */
+  --focus-gold: #ffcd00;
+  --focus-inner-light: #111820;
+  --focus-inner-dark: #0b0f14;
+
+  /* Fallback tokens for browsers without light-dark() */
+  --canvas: var(--canvas-light);
+  --ground: var(--ground-light);
+  --surface: var(--surface-light);
+  --surface-raised: var(--surface-raised-light);
+  --ink: var(--ink-light);
+  --muted: var(--muted-light);
+  --border: var(--border-light);
+  --border-strong: var(--border-strong-light);
+  --series-new-text: var(--series-new-text-light);
+  --series-new-fill: var(--series-new-fill-light);
+  --series-new-tint: var(--series-new-tint-light);
+  --gain-text: var(--gain-text-light);
+  --gain-fill: var(--gain-fill-light);
+  --gain-tint: var(--gain-tint-light);
+  --loss-text: var(--loss-text-light);
+  --loss-fill: var(--loss-fill-light);
+  --loss-tint: var(--loss-tint-light);
+  --pending-stroke: var(--pending-stroke-light);
+  --focus-inner: var(--focus-inner-light);
+
+  @media (prefers-color-scheme: dark) {
+    --canvas: var(--canvas-dark);
+    --ground: var(--ground-dark);
+    --surface: var(--surface-dark);
+    --surface-raised: var(--surface-raised-dark);
+    --ink: var(--ink-dark);
+    --muted: var(--muted-dark);
+    --border: var(--border-dark);
+    --border-strong: var(--border-strong-dark);
+    --series-new-text: var(--series-new-text-dark);
+    --series-new-fill: var(--series-new-fill-dark);
+    --series-new-tint: var(--series-new-tint-dark);
+    --gain-text: var(--gain-text-dark);
+    --gain-fill: var(--gain-fill-dark);
+    --gain-tint: var(--gain-tint-dark);
+    --loss-text: var(--loss-text-dark);
+    --loss-fill: var(--loss-fill-dark);
+    --loss-tint: var(--loss-tint-dark);
+    --pending-stroke: var(--pending-stroke-dark);
+    --focus-inner: var(--focus-inner-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --canvas: light-dark(var(--canvas-light), var(--canvas-dark));
+    --ground: light-dark(var(--ground-light), var(--ground-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-raised: light-dark(var(--surface-raised-light), var(--surface-raised-dark));
+    --ink: light-dark(var(--ink-light), var(--ink-dark));
+    --muted: light-dark(var(--muted-light), var(--muted-dark));
+    --border: light-dark(var(--border-light), var(--border-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --series-new-text: light-dark(var(--series-new-text-light), var(--series-new-text-dark));
+    --series-new-fill: light-dark(var(--series-new-fill-light), var(--series-new-fill-dark));
+    --series-new-tint: light-dark(var(--series-new-tint-light), var(--series-new-tint-dark));
+    --gain-text: light-dark(var(--gain-text-light), var(--gain-text-dark));
+    --gain-fill: light-dark(var(--gain-fill-light), var(--gain-fill-dark));
+    --gain-tint: light-dark(var(--gain-tint-light), var(--gain-tint-dark));
+    --loss-text: light-dark(var(--loss-text-light), var(--loss-text-dark));
+    --loss-fill: light-dark(var(--loss-fill-light), var(--loss-fill-dark));
+    --loss-tint: light-dark(var(--loss-tint-light), var(--loss-tint-dark));
+    --pending-stroke: light-dark(var(--pending-stroke-light), var(--pending-stroke-dark));
+    --focus-inner: light-dark(var(--focus-inner-light), var(--focus-inner-dark));
+  }
+
+  /* Typography */
+  --font-sans: 'Archivo Variable', 'Archivo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --text-xs: 0.78rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.96875rem;
+  --text-lg: 1.15rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-score: clamp(3rem, 5.2vw, 4.4rem);
+
+  --measure: 66ch;
+  --page-max: 78rem;
+  --gutter: clamp(1rem, 3.2vw, 2.5rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3.25rem;
+  --space-8: 4.5rem;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  --body-leading: 1.54;
+  --body-tracking: 0em;
+
+  accent-color: var(--series-new-fill);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    --body-leading: 1.6;
+    --body-tracking: 0.008em;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  --body-leading: 1.6;
+  --body-tracking: 0.008em;
+}

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7f8" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f14" />
+    <script>
+      try {
+        var s = localStorage.getItem('color-scheme');
+        if (s === 'light' || s === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = s;
+        }
+      } catch (e) {}
+    </script>
+    <title>Skilled Visa Points: Australia's 1 July 2027 Migration Reform</title>
+    <meta
+      name="description"
+      content="Interactive calculator and visual comparison of Australia's current skilled migration points test (Schedule 6D) against the new table commencing 1 July 2027 under F2026L01742."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Skilled Visa Points: Australia's 1 July 2027 Migration Reform" />
+    <meta
+      property="og:description"
+      content="Compare your Subclass 189, 190, or 491 score under current law and the reformed 1 July 2027 table (F2026L01742), see before/after timing impact, and inspect every factor change."
+    />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Skilled Visa Points: Australia's 1 July 2027 Migration Reform" />
+    <meta
+      name="twitter:description"
+      content="Compare current Schedule 6D points against the 1 July 2027 reform (F2026L01742) side by side."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

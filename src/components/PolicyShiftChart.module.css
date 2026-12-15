@@ -1,0 +1,129 @@
+.card {
+  background: var(--ground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.heading {
+  font-size: var(--text-xl);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.legItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.swGain,
+.swLoss,
+.swPending {
+  width: 11px;
+  height: 9px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.swGain {
+  background: var(--gain-fill);
+}
+
+.swLoss {
+  background: var(--loss-fill);
+}
+
+.swPending {
+  border: 1px dashed var(--pending-stroke);
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 2px,
+    color-mix(in srgb, var(--pending-stroke) 40%, transparent) 2px,
+    color-mix(in srgb, var(--pending-stroke) 40%, transparent) 4px
+  );
+}
+
+.swYou {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--series-new-fill);
+  display: inline-block;
+}
+
+.chartWrap {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.svg {
+  display: block;
+  max-width: 100%;
+}
+
+.tickText {
+  font-size: 11px;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.zeroTick {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.label {
+  font-size: 12.5px;
+  fill: var(--ink);
+}
+
+.labelYou {
+  font-size: 12.5px;
+  font-weight: 700;
+  fill: var(--series-new-text);
+}
+
+.valGain {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--gain-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.valLoss {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--loss-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.valPending {
+  font-size: 12px;
+  font-weight: 650;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
