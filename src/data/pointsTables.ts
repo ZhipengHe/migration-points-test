@@ -1212,7 +1212,7 @@ export const PEER_POOLS: PeerPoolDefinition[] = [
     shortLabel: 'All',
     examples: 'Cross-occupation snapshot (12 profiles)',
     takeaway:
-      'Surface view: PhDs jump to the top and trades sink to the bottom. Invitations are issued by occupation, so switch a pool to see who actually competes.',
+      'PhDs jump to the top and trades sink to the bottom. Invitations are issued by occupation, so pick a peer pool above to see who actually competes.',
     defaultInspectId: 'sample-7',
     applicants: SAMPLE_APPLICANTS.map((s) => ({
       id: `sample-${s.id}`,

@@ -77,6 +77,13 @@ function compactDriverLabel(line: FactorScoreLine): string {
   }
 }
 
+function userMatchesPool(profile: ApplicantProfile, poolId: PeerPoolId): boolean {
+  if (poolId === 'overall') return true;
+  if (poolId === 'trades-sl3') return profile.skillLevel >= 3;
+  if (poolId === 'tech-sl2') return profile.skillLevel === 2;
+  return profile.skillLevel === 1;
+}
+
 export function QueueReshuffle({
   userProfile,
   userResult,
@@ -136,7 +143,8 @@ export function QueueReshuffle({
       lines: s.lines,
     }));
 
-    if (userResult.eligible) {
+    const includeUser = userResult.eligible && (embedded || userMatchesPool(userProfile, activePoolId));
+    if (includeUser) {
       const userEval = effectivePriority
         ? evaluateProfile({ ...userProfile, prioritySkills: true, allowPriorityStacking: false })
         : userResult;
@@ -229,7 +237,7 @@ export function QueueReshuffle({
         drivers,
       };
     });
-  }, [peers, userProfile, userResult, userSubclass, effectivePriority, poolCeiling]);
+  }, [peers, userProfile, userResult, userSubclass, effectivePriority, poolCeiling, embedded, activePoolId]);
 
   const rowsByNew = useMemo(
     () => [...rows].sort((a, b) => a.newSlot - b.newSlot),
@@ -370,7 +378,7 @@ export function QueueReshuffle({
       >
         <p className={styles.storyText}>
           <strong>
-            {activePoolId === 'overall' ? 'All types (mixed):' : `${poolDef.examples}:`}
+            {activePoolId === 'overall' ? 'Cross-occupation snapshot:' : `${poolDef.examples}:`}
           </strong>{' '}
           {effectivePriority && poolDef.priorityTakeaway ? poolDef.priorityTakeaway : poolDef.takeaway}
         </p>

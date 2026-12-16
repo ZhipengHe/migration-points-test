@@ -218,8 +218,8 @@ export function ScoreWorkspace({
         <div className={styles.stackInner}>
           <div className={styles.topPanel}>
             {result.eligible && (
-              <div className={`${styles.peerBar} noPrint`} role="group" aria-label="Occupation peer comparison">
-                <span className={styles.peerLabel}>Compare peers</span>
+              <div className={`${styles.peerBar} noPrint`} role="group" aria-label="Occupation peer benchmark">
+                <span className={styles.peerLabel}>Peer benchmark</span>
                 <div className={styles.peerPills}>
                   {WORKSPACE_POOL_ORDER.map((id) => {
                     const p = PEER_POOLS.find((pool) => pool.id === id)!;
