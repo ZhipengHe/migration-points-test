@@ -2,12 +2,16 @@ import { useMemo, useState } from 'react';
 import {
   DAY_BEFORE_REFORM,
   PASS_MARK,
+  PEER_POOLS,
   REFORM_DATE,
+  getPeerCeiling,
+  inferPeerPool,
   type ApplicantProfile,
+  type PeerPoolId,
 } from '../data/pointsTables';
 import {
+  evaluatePeerPool,
   evaluateProfile,
-  evaluateSampleApplicants,
   type ScoreLever,
   type ScoreResult,
 } from '../lib/scoring';
@@ -29,16 +33,32 @@ interface ScoreWorkspaceProps {
 
 type DetailTab = 'breakdown' | 'timing' | 'levers' | 'profiles';
 
+const WORKSPACE_POOL_ORDER: PeerPoolId[] = [
+  'degree-sl1',
+  'stem-phd',
+  'tech-sl2',
+  'trades-sl3',
+  'overall',
+];
+
 function formatPlainTextSummary(
   profile: ApplicantProfile,
   result: ScoreResult,
+  peerSummary: {
+    poolLabel: string;
+    oldMax: number;
+    newMax: number;
+    oldPct: number;
+    newPct: number;
+    maxTag: string;
+  },
   standingLabel: string,
   levers: ScoreLever[],
   shareUrl: string,
 ): string {
   const header = [
     `Australian Skilled Migration Points Test (Subclass ${profile.subclass})`,
-    `Age ${result.age} on ${profile.invitationDate}`,
+    `Age ${result.age} on ${profile.invitationDate} | Peers: ${peerSummary.poolLabel}`,
     '',
   ];
 
@@ -60,8 +80,8 @@ function formatPlainTextSummary(
   return [
     ...header,
     `Standing: ${standingLabel}`,
-    `Current law: ${result.oldTotal} pts (${result.oldCeilingPct}% of ${result.oldCeiling} max)`,
-    `1 July 2027: ${result.newTotal} pts (${result.newCeilingPct}% of ${result.newCeiling} max)${
+    `Current law: ${result.oldTotal} pts (${peerSummary.oldPct}% of ${peerSummary.oldMax} ${peerSummary.maxTag})`,
+    `1 July 2027: ${result.newTotal} pts (${peerSummary.newPct}% of ${peerSummary.newMax} ${peerSummary.maxTag})${
       result.pendingNewPoints > 0 ? ` + ${result.pendingNewPoints} pending (up to ${result.newTotalWithPending})` : ''
     }`,
     `Shift: ${result.delta >= 0 ? `+${result.delta}` : result.delta} pts`,
@@ -84,13 +104,36 @@ export function ScoreWorkspace({
   const [detailTab, setDetailTab] = useState<DetailTab>('breakdown');
   const [copyFeedback, setCopyFeedback] = useState<'link' | 'summary' | null>(null);
 
+  const inferredPool = inferPeerPool(profile);
+  const [poolOverride, setPoolOverride] = useState<{
+    basePool: PeerPoolId;
+    selected: PeerPoolId;
+  } | null>(null);
+  const activePool: PeerPoolId =
+    poolOverride && poolOverride.basePool === inferredPool ? poolOverride.selected : inferredPool;
+
+  const handleSelectPool = (poolId: PeerPoolId) => {
+    if (poolId === inferredPool) {
+      setPoolOverride(null);
+    } else {
+      setPoolOverride({ basePool: inferredPool, selected: poolId });
+    }
+  };
+
+  const activePoolDef = PEER_POOLS.find((p) => p.id === activePool) ?? PEER_POOLS[0];
+  const rawPeerCeiling = getPeerCeiling(profile.subclass, activePool);
+  const peerOldMax = Math.max(rawPeerCeiling.oldMax, result.oldTotal);
+  const peerNewMax = Math.max(rawPeerCeiling.newMax, result.newTotal);
+  const peerOldPct = Math.round((result.oldTotal / peerOldMax) * 100);
+  const peerNewPct = Math.round((result.newTotal / peerNewMax) * 100);
+
   const animatedOld = useAnimatedNumber(result.oldTotal);
   const animatedNew = useAnimatedNumber(result.newTotal);
   const animatedDelta = useAnimatedNumber(result.delta);
 
   const cohortScores = useMemo(
-    () => evaluateSampleApplicants().map((s) => s.newTotal),
-    [],
+    () => evaluatePeerPool(activePool).map((s) => s.newTotal),
+    [activePool],
   );
 
   const printBefore = useMemo(
@@ -102,23 +145,24 @@ export function ScoreWorkspace({
     [profile],
   );
 
-  const pctDelta = result.newCeilingPct - result.oldCeilingPct;
+  const pctDelta = peerNewPct - peerOldPct;
   const pctSigned = pctDelta > 0 ? `+${pctDelta}%` : `${pctDelta}%`;
+  const shareNoun = activePool === 'overall' ? 'Max share' : 'Peer share';
   const deltaPrefix = animatedDelta > 0 ? '+' : '';
   const deltaClass =
     result.delta > 0 ? 'deltaPositive' : result.delta < 0 ? 'deltaNegative' : 'deltaZero';
 
   let standingTone: 'gain' | 'neutral' | 'loss' = 'neutral';
-  let standingLabel = `Max share ${pctSigned} (steady)`;
+  let standingLabel = `${shareNoun} ${pctSigned} (steady)`;
   if (result.delta < 0) {
     standingTone = 'loss';
-    standingLabel = `Lower score (${pctSigned} max share)`;
+    standingLabel = `Lower score (${pctSigned} ${shareNoun.toLowerCase()})`;
   } else if (pctDelta >= 4) {
     standingTone = 'gain';
-    standingLabel = `Max share ${pctSigned} (pulls ahead)`;
+    standingLabel = `${shareNoun} ${pctSigned} (pulls ahead)`;
   } else if (pctDelta <= -4) {
     standingTone = 'loss';
-    standingLabel = `Max share ${pctSigned} (loses ground)`;
+    standingLabel = `${shareNoun} ${pctSigned} (loses ground)`;
   }
 
   const triggerFeedback = (kind: 'link' | 'summary') => {
@@ -139,7 +183,21 @@ export function ScoreWorkspace({
   const handleCopySummary = async () => {
     try {
       const shareUrl = await createShareUrl(profile);
-      const text = formatPlainTextSummary(profile, result, standingLabel, levers, shareUrl);
+      const text = formatPlainTextSummary(
+        profile,
+        result,
+        {
+          poolLabel: activePoolDef.label,
+          oldMax: peerOldMax,
+          newMax: peerNewMax,
+          oldPct: peerOldPct,
+          newPct: peerNewPct,
+          maxTag: rawPeerCeiling.maxTag,
+        },
+        standingLabel,
+        levers,
+        shareUrl,
+      );
       await navigator.clipboard.writeText(text);
       triggerFeedback('summary');
     } catch {
@@ -159,6 +217,30 @@ export function ScoreWorkspace({
       <div className="screenOnly">
         <div className={styles.stackInner}>
           <div className={styles.topPanel}>
+            {result.eligible && (
+              <div className={`${styles.peerBar} noPrint`} role="group" aria-label="Occupation peer comparison">
+                <span className={styles.peerLabel}>Compare peers</span>
+                <div className={styles.peerPills}>
+                  {WORKSPACE_POOL_ORDER.map((id) => {
+                    const p = PEER_POOLS.find((pool) => pool.id === id)!;
+                    const isActive = activePool === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={isActive}
+                        title={p.examples}
+                        className={`${styles.peerBtn} ${isActive ? styles.peerBtnActive : ''}`}
+                        onClick={() => handleSelectPool(id)}
+                      >
+                        {p.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {!result.eligible ? (
               <div className={styles.ineligibleBox} role="alert">
                 <h2 className={styles.ineligibleHeading}>Not eligible at age {result.age}</h2>
@@ -176,11 +258,11 @@ export function ScoreWorkspace({
                     <div className={styles.meterTrack} aria-hidden="true">
                       <div
                         className={styles.meterFillOld}
-                        style={{ width: `${Math.min(100, result.oldCeilingPct)}%` }}
+                        style={{ width: `${Math.min(100, peerOldPct)}%` }}
                       />
                     </div>
                     <span className={`${styles.meterLabel} tabular`}>
-                      {result.oldCeilingPct}% of {result.oldCeiling} max
+                      {peerOldPct}% of {peerOldMax} {rawPeerCeiling.maxTag}
                       {!result.oldPassesMin ? ` · below ${PASS_MARK}` : ''}
                     </span>
                   </div>
@@ -196,11 +278,11 @@ export function ScoreWorkspace({
                     <div className={styles.meterTrack} aria-hidden="true">
                       <div
                         className={styles.meterFillNew}
-                        style={{ width: `${Math.min(100, result.newCeilingPct)}%` }}
+                        style={{ width: `${Math.min(100, peerNewPct)}%` }}
                       />
                     </div>
                     <span className={`${styles.meterLabel} tabular`}>
-                      {result.newCeilingPct}% of {result.newCeiling} max
+                      {peerNewPct}% of {peerNewMax} {rawPeerCeiling.maxTag}
                     </span>
                   </div>
                 </div>
@@ -239,8 +321,9 @@ export function ScoreWorkspace({
                 oldScore={result.oldTotal}
                 newScore={result.newTotal}
                 pendingNewPoints={result.pendingNewPoints}
-                oldCeiling={result.oldCeiling}
-                newCeiling={result.newCeiling}
+                oldCeiling={peerOldMax}
+                newCeiling={peerNewMax}
+                maxTag={rawPeerCeiling.maxTag}
                 cohortNewScores={cohortScores}
                 eligible={result.eligible}
               />
@@ -307,9 +390,12 @@ export function ScoreWorkspace({
               )}
               {detailTab === 'profiles' && (
                 <QueueReshuffle
+                  userProfile={profile}
                   userResult={result}
                   userSubclass={profile.subclass}
                   invitationDate={profile.invitationDate}
+                  poolId={activePool}
+                  onChangePool={handleSelectPool}
                   onLoadSample={onChangeProfile}
                   embedded
                 />
@@ -334,7 +420,7 @@ export function ScoreWorkspace({
               <div>
                 <span>Current law</span>
                 <strong>{result.oldTotal} pts</strong>
-                <small>{result.oldCeilingPct}% of {result.oldCeiling} max</small>
+                <small>{peerOldPct}% of {peerOldMax} {rawPeerCeiling.maxTag}</small>
               </div>
               <div>
                 <span>From 1 July 2027</span>
@@ -342,7 +428,7 @@ export function ScoreWorkspace({
                   {result.newTotal} pts
                   {result.pendingNewPoints > 0 ? ` (+${result.pendingNewPoints} pending)` : ''}
                 </strong>
-                <small>{result.newCeilingPct}% of {result.newCeiling} max</small>
+                <small>{peerNewPct}% of {peerNewMax} {rawPeerCeiling.maxTag}</small>
               </div>
               <div>
                 <span>Timing (30 Jun vs 1 Jul 2027)</span>

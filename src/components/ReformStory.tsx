@@ -20,14 +20,15 @@ export function ReformStory({
     <div className={styles.story}>
       <div className={styles.headRow}>
         <h1 className={styles.title}>Who wins &amp; loses on 1&nbsp;July&nbsp;2027</h1>
-        <span className={styles.ceilingTag}>189 ceiling: 130 → 180</span>
+        <span className={styles.ceilingTag}>Ranked by occupation, not one global queue</span>
       </div>
 
-      {/* Visual 1: WHY (diverging bar chart of every factor boost vs cut) */}
+      {/* Visual 1: WHY (diverging bar chart split by universal vs occupation-dependent shifts) */}
       <PolicyShiftChart profile={profile} userAge={result.age} />
 
-      {/* Visual 2: WHO (queue reshuffle slopegraph + % of max + interactive factor drivers) */}
+      {/* Visual 2: WHO (all-types surface view vs same-occupation peer pools) */}
       <QueueReshuffle
+        userProfile={profile}
         userResult={result}
         userSubclass={profile.subclass}
         invitationDate={profile.invitationDate}

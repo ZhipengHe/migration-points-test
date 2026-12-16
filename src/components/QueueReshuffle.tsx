@@ -1,9 +1,15 @@
 import { useId, useMemo, useState } from 'react';
 import { scaleLinear } from 'd3-scale';
-import { SAMPLE_APPLICANTS, type ApplicantProfile } from '../data/pointsTables';
+import {
+  PEER_POOLS,
+  getPeerCeiling,
+  type ApplicantProfile,
+  type PeerPoolId,
+} from '../data/pointsTables';
 import {
   dobForAgeOnDate,
-  evaluateSampleApplicants,
+  evaluatePeerPool,
+  evaluateProfile,
   type FactorScoreLine,
   type ScoreResult,
 } from '../lib/scoring';
@@ -11,9 +17,12 @@ import { useContainerWidth } from '../lib/useContainerWidth';
 import styles from './QueueReshuffle.module.css';
 
 interface QueueReshuffleProps {
+  userProfile: ApplicantProfile;
   userResult: ScoreResult;
   userSubclass: ApplicantProfile['subclass'];
   invitationDate: string;
+  poolId?: PeerPoolId;
+  onChangePool?: (next: PeerPoolId) => void;
   onLoadSample: (next: ApplicantProfile) => void;
   embedded?: boolean;
 }
@@ -41,42 +50,14 @@ interface QueueRow {
   rankDiff: number;
   tone: 'gain' | 'loss' | 'neutral';
   isUser: boolean;
-  sampleId?: number;
+  applicantId?: string;
   drivers: Array<{ id: string; label: string; delta: number }>;
 }
 
-const SHORT_NAMES: Record<number, string> = {
-  1: 'PhD + Superior (28)',
-  2: 'PhD + Proficient (28)',
-  3: 'Fresh PhD, <1y (27)',
-  4: 'Mid-career, 5y (34)',
-  5: 'Master\'s + Superior (27)',
-  6: 'Worker, 8y+ (38)',
-  7: 'Points stacker (26)',
-  8: 'Worker, 8y+ (41)',
-  9: 'Young grad (24)',
-  10: 'Master\'s + skilled partner',
-  11: 'Trade SL3, 3y (30)',
-  12: 'Master\'s + comp. partner',
-};
-
-const COMPACT_NAMES: Record<number, string> = {
-  1: 'PhD + Superior',
-  2: 'PhD + Proficient',
-  3: 'Fresh PhD (27)',
-  4: 'Mid-career (34)',
-  5: 'Master\'s + Sup.',
-  6: 'Worker 8y+ (38)',
-  7: 'Points stacker',
-  8: 'Worker 8y+ (41)',
-  9: 'Young grad (24)',
-  10: 'Skilled partner',
-  11: 'Trade SL3 (30)',
-  12: 'Comp. partner',
-};
-
 function compactDriverLabel(line: FactorScoreLine): string {
   switch (line.id) {
+    case 'priority_skills':
+      return 'Priority 6D41';
     case 'specialist_education':
       return 'STEM';
     case 'professional_year':
@@ -97,26 +78,53 @@ function compactDriverLabel(line: FactorScoreLine): string {
 }
 
 export function QueueReshuffle({
+  userProfile,
   userResult,
   userSubclass,
   invitationDate,
+  poolId,
+  onChangePool,
   onLoadSample,
   embedded = false,
 }: QueueReshuffleProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('rank');
+  const [internalPoolId, setInternalPoolId] = useState<PeerPoolId>('overall');
+  const [simulatePriority, setSimulatePriority] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [containerRef, width] = useContainerWidth(900);
   const uid = useId().replace(/:/g, '');
 
-  const samples = useMemo(() => evaluateSampleApplicants(), []);
+  const activePoolId: PeerPoolId = poolId ?? internalPoolId;
+  const poolDef = PEER_POOLS.find((p) => p.id === activePoolId) ?? PEER_POOLS[0];
+  const effectivePriority = Boolean(poolDef.supportsPriorityToggle) && simulatePriority;
+  const poolCeiling = getPeerCeiling('189', activePoolId);
+
+  const handleSelectPool = (next: PeerPoolId) => {
+    setSelectedKey(null);
+    setHoveredKey(null);
+    if (next !== 'stem-phd') {
+      setSimulatePriority(false);
+    }
+    if (onChangePool) {
+      onChangePool(next);
+    } else {
+      setInternalPoolId(next);
+    }
+  };
+
+  const peers = useMemo(
+    () => evaluatePeerPool(activePoolId, { simulatePrioritySkills: effectivePriority }),
+    [activePoolId, effectivePriority],
+  );
 
   const rows: QueueRow[] = useMemo(() => {
-    const raw = samples.map((s) => ({
-      key: `sample-${s.id}`,
+    const raw = peers.map((s, idx) => ({
+      key: s.id,
+      order: idx,
       label: s.name,
-      shortLabel: SHORT_NAMES[s.id] ?? s.name,
-      compactLabel: COMPACT_NAMES[s.id] ?? SHORT_NAMES[s.id] ?? s.name,
+      shortLabel: s.shortLabel,
+      compactLabel: s.compactLabel,
       summary: s.summary,
       oldTotal: s.oldTotal,
       newTotal: s.newTotal,
@@ -124,33 +132,49 @@ export function QueueReshuffle({
       oldPct: s.oldCeilingPct,
       newPct: s.newCeilingPct,
       isUser: false,
-      sampleId: s.id as number | undefined,
+      applicantId: s.id as string | undefined,
       lines: s.lines,
     }));
 
     if (userResult.eligible) {
+      const userEval = effectivePriority
+        ? evaluateProfile({ ...userProfile, prioritySkills: true, allowPriorityStacking: false })
+        : userResult;
+      const userNewTotal = effectivePriority ? userEval.newTotalWithPending : userResult.newTotal;
+      const userLines = effectivePriority
+        ? userEval.lines.map((line) =>
+            line.id === 'priority_skills' && line.pendingNewPoints > 0
+              ? { ...line, label: 'Priority 6D41', newPoints: line.pendingNewPoints, delta: line.pendingNewPoints }
+              : line,
+          )
+        : userResult.lines;
+
+      const userOldMax = Math.max(poolCeiling.oldMax, userResult.oldTotal);
+      const userNewMax = Math.max(poolCeiling.newMax, userNewTotal);
+
       raw.push({
         key: 'user-profile',
+        order: 99,
         label: `Your profile (Subclass ${userSubclass})`,
         shortLabel: `You (${userSubclass})`,
         compactLabel: `You (${userSubclass})`,
-        summary: `Age ${userResult.age}, confirmed points`,
+        summary: `Age ${userResult.age}, ${effectivePriority ? 'with Priority 6D41' : 'confirmed points'}`,
         oldTotal: userResult.oldTotal,
-        newTotal: userResult.newTotal,
-        delta: userResult.delta,
-        oldPct: userResult.oldCeilingPct,
-        newPct: userResult.newCeilingPct,
+        newTotal: userNewTotal,
+        delta: userNewTotal - userResult.oldTotal,
+        oldPct: Math.round((userResult.oldTotal / userOldMax) * 100),
+        newPct: Math.round((userNewTotal / userNewMax) * 100),
         isUser: true,
-        sampleId: undefined,
-        lines: userResult.lines,
+        applicantId: undefined,
+        lines: userLines,
       });
     }
 
     const oldSorted = [...raw].sort(
-      (a, b) => b.oldTotal - a.oldTotal || b.newTotal - a.newTotal || (a.sampleId ?? 99) - (b.sampleId ?? 99),
+      (a, b) => b.oldTotal - a.oldTotal || b.newTotal - a.newTotal || a.order - b.order,
     );
     const newSorted = [...raw].sort(
-      (a, b) => b.newTotal - a.newTotal || b.oldTotal - a.oldTotal || (a.sampleId ?? 99) - (b.sampleId ?? 99),
+      (a, b) => b.newTotal - a.newTotal || b.oldTotal - a.oldTotal || a.order - b.order,
     );
 
     const oldSlotMap = new Map(oldSorted.map((r, i) => [r.key, i]));
@@ -201,11 +225,11 @@ export function QueueReshuffle({
         rankDiff,
         tone,
         isUser: r.isUser,
-        sampleId: r.sampleId,
+        applicantId: r.applicantId,
         drivers,
       };
     });
-  }, [samples, userResult, userSubclass]);
+  }, [peers, userProfile, userResult, userSubclass, effectivePriority, poolCeiling]);
 
   const rowsByNew = useMemo(
     () => [...rows].sort((a, b) => a.newSlot - b.newSlot),
@@ -215,15 +239,19 @@ export function QueueReshuffle({
   const activeKey = hoveredKey ?? selectedKey;
   const inspectedRow =
     rows.find((r) => r.key === activeKey) ??
-    (embedded ? rows.find((r) => r.isUser) : rows.find((r) => r.sampleId === 7)) ??
+    (embedded
+      ? rows.find((r) => r.isUser)
+      : rows.find((r) => r.key === (effectivePriority ? 'stem-phd-fresh' : poolDef.defaultInspectId))) ??
     rowsByNew[0];
 
-  const loadSampleById = (id: number) => {
-    const sample = SAMPLE_APPLICANTS.find((s) => s.id === id);
-    if (!sample) return;
+  const loadApplicantById = (id: string) => {
+    const applicant = poolDef.applicants.find((a) => a.id === id);
+    if (!applicant) return;
     onLoadSample({
-      ...sample.profile,
-      dob: dobForAgeOnDate(sample.age, invitationDate),
+      ...applicant.profile,
+      prioritySkills: effectivePriority ? true : applicant.profile.prioritySkills,
+      allowPriorityStacking: false,
+      dob: dobForAgeOnDate(applicant.age, invitationDate),
       invitationDate,
     });
   };
@@ -252,8 +280,8 @@ export function QueueReshuffle({
 
   const strokeForRow = (r: QueueRow) => {
     if (r.isUser) return 'var(--series-new-fill)';
-    if (r.tone === 'gain') return 'var(--gain-fill)';
-    if (r.tone === 'loss') return 'var(--loss-fill)';
+    if (r.rankDiff > 0) return 'var(--gain-fill)';
+    if (r.rankDiff < 0) return 'var(--loss-fill)';
     return 'var(--border-strong)';
   };
 
@@ -287,7 +315,7 @@ export function QueueReshuffle({
       <div className={styles.head}>
         <div>
           <h2 id="reshuffle-heading" className={embedded ? styles.headingSm : styles.heading}>
-            Who overtakes whom (12 Subclass 189 profiles)
+            {embedded ? `Queue rank: ${poolDef.label}` : 'Who overtakes whom'}
           </h2>
         </div>
 
@@ -315,6 +343,56 @@ export function QueueReshuffle({
         </div>
       </div>
 
+      {/* Occupation peer pool selector (standalone in Who Wins & Loses) */}
+      {!embedded && (
+        <div className={`${styles.poolRow} noPrint`} role="tablist" aria-label="Occupation peer pool">
+          {PEER_POOLS.map((pool) => {
+            const isSelected = activePoolId === pool.id;
+            return (
+              <button
+                key={pool.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                className={`${styles.poolBtn} ${isSelected ? styles.poolBtnActive : ''}`}
+                onClick={() => handleSelectPool(pool.id)}
+              >
+                {pool.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Editorial story strip: explains what is behind the active pool */}
+      <div
+        className={`${styles.storyStrip} ${activePoolId === 'overall' ? styles.storyStripOverall : ''}`}
+      >
+        <p className={styles.storyText}>
+          <strong>
+            {activePoolId === 'overall' ? 'All types (mixed):' : `${poolDef.examples}:`}
+          </strong>{' '}
+          {effectivePriority && poolDef.priorityTakeaway ? poolDef.priorityTakeaway : poolDef.takeaway}
+        </p>
+
+        <div className={styles.storyMeta}>
+          {poolDef.supportsPriorityToggle && (
+            <button
+              type="button"
+              aria-pressed={effectivePriority}
+              className={`${styles.priorityToggle} ${effectivePriority ? styles.priorityToggleActive : ''} noPrint`}
+              onClick={() => setSimulatePriority((v) => !v)}
+            >
+              <span className={styles.priorityDot} aria-hidden="true" />
+              <span>If Priority list (6D41)</span>
+            </button>
+          )}
+          <span className={`${styles.poolMaxTag} tabular`}>
+            189 max {poolCeiling.oldMax} → {poolCeiling.newMax}
+          </span>
+        </div>
+      </div>
+
       {/* Interactive WHY strip: explains exact factor drivers for the inspected profile */}
       {inspectedRow && viewMode !== 'table' && (
         <div className={styles.whyBar}>
@@ -332,11 +410,11 @@ export function QueueReshuffle({
               </span>
             </div>
 
-            {inspectedRow.sampleId && (
+            {inspectedRow.applicantId && (
               <button
                 type="button"
                 className={`${styles.loadSmallBtn} noPrint`}
-                onClick={() => loadSampleById(inspectedRow.sampleId!)}
+                onClick={() => loadApplicantById(inspectedRow.applicantId!)}
               >
                 Load in calculator
               </button>
@@ -430,11 +508,11 @@ export function QueueReshuffle({
                       </span>
                     </td>
                     <td className={`${styles.actCol} noPrint`}>
-                      {r.sampleId ? (
+                      {r.applicantId ? (
                         <button
                           type="button"
                           className={styles.loadBtn}
-                          onClick={() => loadSampleById(r.sampleId!)}
+                          onClick={() => loadApplicantById(r.applicantId!)}
                         >
                           Load
                         </button>
@@ -488,7 +566,7 @@ export function QueueReshuffle({
               width={width}
               height={svgHeight}
               role="img"
-              aria-label="Rank slopegraph showing how twelve Subclass 189 applicants and your profile change order between current law and 1 July 2027."
+              aria-label={`Rank slopegraph comparing ${poolDef.label} applicants and your profile between current law and 1 July 2027.`}
               className={styles.svg}
             >
               <defs>
@@ -576,8 +654,8 @@ export function QueueReshuffle({
                       d={d}
                       fill="none"
                       stroke={strokeForRow(r)}
-                      strokeWidth={isActive ? 3.5 : r.isUser ? 3 : r.tone !== 'neutral' ? 2.1 : 1.5}
-                      opacity={dimmed ? 0.18 : r.tone === 'neutral' && !r.isUser ? 0.65 : 0.95}
+                      strokeWidth={isActive ? 3.5 : r.isUser ? 3 : r.rankDiff !== 0 ? 2.1 : 1.5}
+                      opacity={dimmed ? 0.18 : r.rankDiff === 0 && !r.isUser ? 0.65 : 0.95}
                     />
                   </g>
                 );
