@@ -148,7 +148,10 @@ export function QueueReshuffle({
       const userEval = effectivePriority
         ? evaluateProfile({ ...userProfile, prioritySkills: true, allowPriorityStacking: false })
         : userResult;
-      const userNewTotal = effectivePriority ? userEval.newTotalWithPending : userResult.newTotal;
+      const priorityPending = effectivePriority
+        ? (userEval.lines.find((line) => line.id === 'priority_skills')?.pendingNewPoints ?? 0)
+        : 0;
+      const userNewTotal = userResult.newTotal + priorityPending;
       const userLines = effectivePriority
         ? userEval.lines.map((line) =>
             line.id === 'priority_skills' && line.pendingNewPoints > 0
@@ -157,8 +160,9 @@ export function QueueReshuffle({
           )
         : userResult.lines;
 
-      const userOldMax = Math.max(poolCeiling.oldMax, userResult.oldTotal);
-      const userNewMax = Math.max(poolCeiling.newMax, userNewTotal);
+      const userCeiling = getPeerCeiling(userSubclass, activePoolId);
+      const userOldMax = Math.max(userCeiling.oldMax, userResult.oldTotal);
+      const userNewMax = Math.max(userCeiling.newMax, userNewTotal);
 
       raw.push({
         key: 'user-profile',
@@ -237,7 +241,7 @@ export function QueueReshuffle({
         drivers,
       };
     });
-  }, [peers, userProfile, userResult, userSubclass, effectivePriority, poolCeiling, embedded, activePoolId]);
+  }, [peers, userProfile, userResult, userSubclass, effectivePriority, embedded, activePoolId]);
 
   const rowsByNew = useMemo(
     () => [...rows].sort((a, b) => a.newSlot - b.newSlot),
