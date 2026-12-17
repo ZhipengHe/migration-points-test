@@ -11,6 +11,62 @@ interface ScoreLeversProps {
 
 export function ScoreLevers({ levers, eligible, onApplyLever, embedded = false }: ScoreLeversProps) {
   const maxGain = Math.max(40, ...levers.map((l) => l.newGain));
+  const profileLevers = levers.filter((l) => l.category === 'profile');
+  const qualificationLevers = levers.filter((l) => l.category === 'qualification');
+  const showGroupHeadings = profileLevers.length > 0 && qualificationLevers.length > 0;
+
+  const renderGroup = (items: ScoreLever[], heading?: string) => (
+    <div className={styles.group}>
+      {heading && <h3 className={styles.groupHeading}>{heading}</h3>}
+      <div className={styles.list} role="list">
+        {items.map((lever) => {
+          const newPct = Math.max(6, Math.round((lever.newGain / maxGain) * 100));
+          const oldPct = lever.oldGain > 0 ? Math.max(4, Math.round((lever.oldGain / maxGain) * 100)) : 0;
+
+          return (
+            <div key={lever.id} className={styles.row} role="listitem">
+              <div className={styles.info}>
+                <div className={styles.labelRow}>
+                  <span className={styles.label}>{lever.label}</span>
+                  {lever.refItem && (
+                    <a href={lever.refUrl} target="_blank" rel="noreferrer" className="itemLink">
+                      {lever.refItem}
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              <div className={styles.barCol} aria-hidden="true">
+                <div className={styles.barTrack}>
+                  <div className={styles.barNew} style={{ width: `${newPct}%` }} />
+                </div>
+                {oldPct > 0 && (
+                  <div className={styles.barTrackOld}>
+                    <div className={styles.barOld} style={{ width: `${oldPct}%` }} />
+                  </div>
+                )}
+              </div>
+
+              <div className={styles.nums}>
+                <span className="deltaPositive">+{lever.newGain}</span>
+                <span className={`${styles.oldGain} tabular`}>to {lever.newScoreAfter}</span>
+              </div>
+
+              <div className={`${styles.actionCol} noPrint`}>
+                <button
+                  type="button"
+                  className={styles.tryBtn}
+                  onClick={() => onApplyLever(lever.nextProfile)}
+                >
+                  Apply
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   return (
     <section
@@ -32,53 +88,14 @@ export function ScoreLevers({ levers, eligible, onApplyLever, embedded = false }
               <span className={styles.swOld} /> Gain under current law
             </span>
           </div>
-          <div className={styles.list} role="list">
-          {levers.map((lever) => {
-            const newPct = Math.max(6, Math.round((lever.newGain / maxGain) * 100));
-            const oldPct = lever.oldGain > 0 ? Math.max(4, Math.round((lever.oldGain / maxGain) * 100)) : 0;
-
-            return (
-              <div key={lever.id} className={styles.row} role="listitem">
-                <div className={styles.info}>
-                  <div className={styles.labelRow}>
-                    <span className={styles.label}>{lever.label}</span>
-                    {lever.refItem && (
-                      <a href={lever.refUrl} target="_blank" rel="noreferrer" className="itemLink">
-                        {lever.refItem}
-                      </a>
-                    )}
-                  </div>
-                </div>
-
-                <div className={styles.barCol} aria-hidden="true">
-                  <div className={styles.barTrack}>
-                    <div className={styles.barNew} style={{ width: `${newPct}%` }} />
-                  </div>
-                  {oldPct > 0 && (
-                    <div className={styles.barTrackOld}>
-                      <div className={styles.barOld} style={{ width: `${oldPct}%` }} />
-                    </div>
-                  )}
-                </div>
-
-                <div className={styles.nums}>
-                  <span className="deltaPositive">+{lever.newGain}</span>
-                  <span className={`${styles.oldGain} tabular`}>to {lever.newScoreAfter}</span>
-                </div>
-
-                <div className={`${styles.actionCol} noPrint`}>
-                  <button
-                    type="button"
-                    className={styles.tryBtn}
-                    onClick={() => onApplyLever(lever.nextProfile)}
-                  >
-                    Apply
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-          </div>
+          {showGroupHeadings ? (
+            <div className={styles.groups}>
+              {renderGroup(profileLevers, 'Near-term levers')}
+              {renderGroup(qualificationLevers, 'New qualifications or occupation')}
+            </div>
+          ) : (
+            renderGroup(levers)
+          )}
         </>
       )}
     </section>

@@ -21,6 +21,61 @@
   gap: var(--space-4);
 }
 
+.peerBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.peerLabel {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.peerPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.peerBtn {
+  appearance: none;
+  background: var(--canvas);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.22rem 0.56rem;
+  font-size: 0.74rem;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.peerBtn:hover {
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+.peerBtnActive {
+  background: var(--ink);
+  color: var(--ground);
+  border-color: var(--ink);
+}
+
+.peerBtnActive:hover {
+  color: var(--ground);
+  border-color: var(--ink);
+}
+
 .verdict {
   padding: 0.7rem 0.9rem;
   border-radius: var(--radius-sm);

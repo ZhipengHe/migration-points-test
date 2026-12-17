@@ -65,6 +65,127 @@
   color: var(--ground);
 }
 
+.poolRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.poolBtn {
+  appearance: none;
+  background: var(--canvas);
+  color: var(--muted);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.34rem 0.72rem;
+  font-size: var(--text-xs);
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.poolBtn:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.poolBtnActive {
+  background: var(--ink);
+  color: var(--ground);
+  border-color: var(--ink);
+}
+
+.poolBtnActive:hover {
+  color: var(--ground);
+  border-color: var(--ink);
+}
+
+.storyStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.9rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--series-new-tint);
+  border-left: 3px solid var(--series-new-fill);
+  border-radius: var(--radius-sm);
+}
+
+.storyStripOverall {
+  background: var(--surface);
+  border-left-color: var(--ink);
+}
+
+.storyText {
+  font-size: var(--text-xs);
+  line-height: 1.48;
+  color: var(--ink);
+  margin: 0;
+  max-width: 72ch;
+}
+
+.storyMeta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.priorityToggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  background: var(--ground);
+  color: var(--ink);
+  border: 1px dashed var(--pending-stroke);
+  border-radius: var(--radius-sm);
+  padding: 0.24rem 0.56rem;
+  font-size: 0.73rem;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.priorityToggle:hover {
+  border-style: solid;
+  border-color: var(--ink);
+}
+
+.priorityToggleActive {
+  background: var(--ink);
+  color: var(--ground);
+  border-style: solid;
+  border-color: var(--ink);
+}
+
+.priorityDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  display: inline-block;
+}
+
+.priorityToggleActive .priorityDot {
+  background: currentColor;
+}
+
+.poolMaxTag {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--series-new-text);
+  background: var(--ground);
+  border: 1px solid color-mix(in srgb, var(--series-new-fill) 30%, var(--border));
+  border-radius: var(--radius-sm);
+  padding: 0.2rem 0.52rem;
+  white-space: nowrap;
+}
+
 .whyBar {
   display: flex;
   flex-direction: column;

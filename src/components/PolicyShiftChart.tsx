@@ -19,6 +19,7 @@ interface PolicyShiftChartProps {
 
 interface ShiftItem {
   id: string;
+  scope: 'universal' | 'occupation';
   label: string;
   shortLabel: string;
   oldPts: number;
@@ -50,8 +51,154 @@ export function PolicyShiftChart({ profile, userAge }: PolicyShiftChartProps) {
     const hasWork = profile.australianWorkMonths + profile.overseasWorkMonths > 0;
 
     return [
+      // Band 1: Universal shifts (apply inside every occupation)
+      {
+        id: 'sup-eng',
+        scope: 'universal',
+        label: 'Superior English (IELTS 8+)',
+        shortLabel: 'Superior English',
+        oldPts: supEng.oldPoints,
+        newPts: supEng.newPoints,
+        delta: supEng.newPoints - supEng.oldPoints,
+        appliesToUser: profile.english === 'superior',
+        refItem: supEng.newRef.item,
+      },
+      {
+        id: 'age-21-24',
+        scope: 'universal',
+        label: 'Age 21–24',
+        shortLabel: 'Age 21–24',
+        oldPts: age21.oldPoints,
+        newPts: age21.newPoints,
+        delta: age21.newPoints - age21.oldPoints,
+        appliesToUser: userAge >= 21 && userAge <= 24,
+        refItem: age21.newRef.item,
+      },
+      {
+        id: 'single',
+        scope: 'universal',
+        label: 'Single / Australian partner',
+        shortLabel: 'Single / Aus partner',
+        oldPts: single.oldPointsWithoutSkillsAssessment,
+        newPts: single.newPoints,
+        delta: single.newPoints - single.oldPointsWithoutSkillsAssessment,
+        appliesToUser: profile.partner === 'single_or_aus_partner',
+        refItem: single.newRef.item,
+      },
+      {
+        id: 'age-25-29',
+        scope: 'universal',
+        label: 'Age 25–29',
+        shortLabel: 'Age 25–29',
+        oldPts: age25.oldPoints,
+        newPts: age25.newPoints,
+        delta: age25.newPoints - age25.oldPoints,
+        appliesToUser: userAge >= 25 && userAge <= 29,
+        refItem: age25.newRef.item,
+      },
+      {
+        id: 'prof-eng',
+        scope: 'universal',
+        label: 'Proficient English (IELTS 7+)',
+        shortLabel: 'Proficient English',
+        oldPts: profEng.oldPoints,
+        newPts: profEng.newPoints,
+        delta: profEng.newPoints - profEng.oldPoints,
+        appliesToUser: profile.english === 'proficient',
+        refItem: profEng.newRef.item,
+      },
+      {
+        id: 'partner-phd',
+        scope: 'universal',
+        label: 'Partner: PhD + Superior English',
+        shortLabel: 'Partner PhD+Sup',
+        oldPts: partnerPhdSup.oldPointsWithSkillsAssessment,
+        newPts: partnerPhdSup.newPoints,
+        delta: partnerPhdSup.newPoints - partnerPhdSup.oldPointsWithSkillsAssessment,
+        appliesToUser: profile.partner === 'doctorate_superior',
+        refItem: partnerPhdSup.newRef.item,
+      },
+      {
+        id: 'bachelor',
+        scope: 'universal',
+        label: 'Bachelor / Master\'s degree',
+        shortLabel: 'Bachelor / Master\'s',
+        oldPts: bach.oldPoints,
+        newPts: bach.newPoints,
+        delta: bach.newPoints - bach.oldPoints,
+        appliesToUser: profile.education === 'bachelor_or_masters',
+        refItem: bach.newRef.item,
+      },
+      {
+        id: 'regional-189',
+        scope: 'universal',
+        label: 'Regional study (Subclass 189)',
+        shortLabel: 'Regional (189)',
+        oldPts: BONUS_ITEMS.regional_study.oldPoints,
+        newPts: 0,
+        delta: -BONUS_ITEMS.regional_study.oldPoints,
+        appliesToUser: profile.regionalStudy && profile.subclass === '189',
+        refItem: null,
+      },
+      {
+        id: 'py',
+        scope: 'universal',
+        label: 'Professional Year',
+        shortLabel: 'Professional Year',
+        oldPts: BONUS_ITEMS.professional_year.oldPoints,
+        newPts: 0,
+        delta: -BONUS_ITEMS.professional_year.oldPoints,
+        appliesToUser: profile.professionalYear,
+        refItem: null,
+      },
+      {
+        id: 'partner-comp',
+        scope: 'universal',
+        label: 'Partner: competent English only',
+        shortLabel: 'Partner competent',
+        oldPts: partnerComp.oldPointsWithoutSkillsAssessment,
+        newPts: partnerComp.newPoints,
+        delta: partnerComp.newPoints - partnerComp.oldPointsWithoutSkillsAssessment,
+        appliesToUser: profile.partner === 'competent_only',
+        refItem: null,
+      },
+      {
+        id: 'age-37-39',
+        scope: 'universal',
+        label: 'Age 37–39',
+        shortLabel: 'Age 37–39',
+        oldPts: age37.oldPoints,
+        newPts: age37.newPoints,
+        delta: age37.newPoints - age37.oldPoints,
+        appliesToUser: userAge >= 37 && userAge <= 39,
+        refItem: age37.newRef.item,
+      },
+      {
+        id: 'age-42-43',
+        scope: 'universal',
+        label: 'Age 42–43',
+        shortLabel: 'Age 42–43',
+        oldPts: age42.oldPoints,
+        newPts: age42.newPoints,
+        delta: age42.newPoints - age42.oldPoints,
+        appliesToUser: userAge >= 42 && userAge <= 43,
+        refItem: age42.newRef.item,
+      },
+      {
+        id: 'age-44',
+        scope: 'universal',
+        label: 'Age 44',
+        shortLabel: 'Age 44',
+        oldPts: age44.oldPoints,
+        newPts: age44.newPoints,
+        delta: age44.newPoints - age44.oldPoints,
+        appliesToUser: userAge === 44,
+        refItem: null,
+      },
+      // Band 2: Occupation-dependent shifts (only matter in specific occupation pools)
       {
         id: 'priority',
+        scope: 'occupation',
         label: 'Priority skills (replaces degree)',
         shortLabel: 'Priority skills',
         oldPts: BONUS_ITEMS.priority_skills.oldPoints,
@@ -63,7 +210,8 @@ export function PolicyShiftChart({ profile, userAge }: PolicyShiftChartProps) {
       },
       {
         id: 'phd',
-        label: 'Doctorate (PhD)',
+        scope: 'occupation',
+        label: 'Doctorate (PhD, mixed pools)',
         shortLabel: 'Doctorate (PhD)',
         oldPts: phd.oldPoints,
         newPts: phd.newPoints,
@@ -72,118 +220,8 @@ export function PolicyShiftChart({ profile, userAge }: PolicyShiftChartProps) {
         refItem: phd.newRef.item,
       },
       {
-        id: 'sup-eng',
-        label: 'Superior English (IELTS 8+)',
-        shortLabel: 'Superior English',
-        oldPts: supEng.oldPoints,
-        newPts: supEng.newPoints,
-        delta: supEng.newPoints - supEng.oldPoints,
-        appliesToUser: profile.english === 'superior',
-        refItem: supEng.newRef.item,
-      },
-      {
-        id: 'age-21-24',
-        label: 'Age 21–24',
-        shortLabel: 'Age 21–24',
-        oldPts: age21.oldPoints,
-        newPts: age21.newPoints,
-        delta: age21.newPoints - age21.oldPoints,
-        appliesToUser: userAge >= 21 && userAge <= 24,
-        refItem: age21.newRef.item,
-      },
-      {
-        id: 'single',
-        label: 'Single / Australian partner',
-        shortLabel: 'Single / Aus partner',
-        oldPts: single.oldPointsWithoutSkillsAssessment,
-        newPts: single.newPoints,
-        delta: single.newPoints - single.oldPointsWithoutSkillsAssessment,
-        appliesToUser: profile.partner === 'single_or_aus_partner',
-        refItem: single.newRef.item,
-      },
-      {
-        id: 'age-25-29',
-        label: 'Age 25–29',
-        shortLabel: 'Age 25–29',
-        oldPts: age25.oldPoints,
-        newPts: age25.newPoints,
-        delta: age25.newPoints - age25.oldPoints,
-        appliesToUser: userAge >= 25 && userAge <= 29,
-        refItem: age25.newRef.item,
-      },
-      {
-        id: 'prof-eng',
-        label: 'Proficient English (IELTS 7+)',
-        shortLabel: 'Proficient English',
-        oldPts: profEng.oldPoints,
-        newPts: profEng.newPoints,
-        delta: profEng.newPoints - profEng.oldPoints,
-        appliesToUser: profile.english === 'proficient',
-        refItem: profEng.newRef.item,
-      },
-      {
-        id: 'partner-phd',
-        label: 'Partner: PhD + Superior English',
-        shortLabel: 'Partner PhD+Sup',
-        oldPts: partnerPhdSup.oldPointsWithSkillsAssessment,
-        newPts: partnerPhdSup.newPoints,
-        delta: partnerPhdSup.newPoints - partnerPhdSup.oldPointsWithSkillsAssessment,
-        appliesToUser: profile.partner === 'doctorate_superior',
-        refItem: partnerPhdSup.newRef.item,
-      },
-      {
-        id: 'bachelor',
-        label: 'Bachelor / Master\'s degree',
-        shortLabel: 'Bachelor / Master\'s',
-        oldPts: bach.oldPoints,
-        newPts: bach.newPoints,
-        delta: bach.newPoints - bach.oldPoints,
-        appliesToUser: profile.education === 'bachelor_or_masters',
-        refItem: bach.newRef.item,
-      },
-      // Cuts below
-      {
-        id: 'regional-189',
-        label: 'Regional study (Subclass 189)',
-        shortLabel: 'Regional (189)',
-        oldPts: BONUS_ITEMS.regional_study.oldPoints,
-        newPts: 0,
-        delta: -BONUS_ITEMS.regional_study.oldPoints,
-        appliesToUser: profile.regionalStudy && profile.subclass === '189',
-        refItem: null,
-      },
-      {
-        id: 'py',
-        label: 'Professional Year',
-        shortLabel: 'Professional Year',
-        oldPts: BONUS_ITEMS.professional_year.oldPoints,
-        newPts: 0,
-        delta: -BONUS_ITEMS.professional_year.oldPoints,
-        appliesToUser: profile.professionalYear,
-        refItem: null,
-      },
-      {
-        id: 'partner-comp',
-        label: 'Partner: competent English only',
-        shortLabel: 'Partner competent',
-        oldPts: partnerComp.oldPointsWithoutSkillsAssessment,
-        newPts: partnerComp.newPoints,
-        delta: partnerComp.newPoints - partnerComp.oldPointsWithoutSkillsAssessment,
-        appliesToUser: profile.partner === 'competent_only',
-        refItem: null,
-      },
-      {
-        id: 'age-37-39',
-        label: 'Age 37–39',
-        shortLabel: 'Age 37–39',
-        oldPts: age37.oldPoints,
-        newPts: age37.newPoints,
-        delta: age37.newPoints - age37.oldPoints,
-        appliesToUser: userAge >= 37 && userAge <= 39,
-        refItem: age37.newRef.item,
-      },
-      {
         id: 'stem',
+        scope: 'occupation',
         label: 'Specialist STEM research bonus',
         shortLabel: 'Specialist STEM',
         oldPts: BONUS_ITEMS.specialist_education.oldPoints,
@@ -193,28 +231,9 @@ export function PolicyShiftChart({ profile, userAge }: PolicyShiftChartProps) {
         refItem: null,
       },
       {
-        id: 'age-42-43',
-        label: 'Age 42–43',
-        shortLabel: 'Age 42–43',
-        oldPts: age42.oldPoints,
-        newPts: age42.newPoints,
-        delta: age42.newPoints - age42.oldPoints,
-        appliesToUser: userAge >= 42 && userAge <= 43,
-        refItem: age42.newRef.item,
-      },
-      {
-        id: 'age-44',
-        label: 'Age 44',
-        shortLabel: 'Age 44',
-        oldPts: age44.oldPoints,
-        newPts: age44.newPoints,
-        delta: age44.newPoints - age44.oldPoints,
-        appliesToUser: userAge === 44,
-        refItem: null,
-      },
-      {
         id: 'sl3-work',
-        label: 'Skill Level 3–5 work (up to max)',
+        scope: 'occupation',
+        label: 'Skill Level 3–5 work (trades)',
         shortLabel: 'SL 3–5 work',
         oldPts: OLD_WORK_COMBINED_CAP,
         newPts: 0,
@@ -225,11 +244,14 @@ export function PolicyShiftChart({ profile, userAge }: PolicyShiftChartProps) {
     ];
   }, [profile, userAge]);
 
-  const gainsCount = items.filter((i) => i.delta > 0).length;
+  const universalItems = items.filter((i) => i.scope === 'universal');
+  const occupationItems = items.filter((i) => i.scope === 'occupation');
+  const universalGainsCount = universalItems.filter((i) => i.delta > 0).length;
+
   const isCompact = width < 560;
-  const labelW = isCompact ? 124 : 230;
+  const labelW = isCompact ? 124 : 244;
   const negLabelPad = isCompact ? 34 : 84;
-  const posLabelPad = isCompact ? 38 : 96;
+  const posLabelPad = isCompact ? 38 : 98;
   const plotLeft = labelW + negLabelPad;
   const plotRight = Math.max(plotLeft + 100, width - posLabelPad);
 
@@ -237,13 +259,23 @@ export function PolicyShiftChart({ profile, userAge }: PolicyShiftChartProps) {
   const zeroX = x(0);
   const ticks = isCompact ? [-20, 0, 20, 40] : [-20, -10, 0, 10, 20, 30, 40, 50];
 
-  const topPad = 26;
-  const rowH = 30;
-  const dividerGap = 14;
-  const svgHeight = topPad + items.length * rowH + dividerGap + 12;
+  const topPad = 24;
+  const bandHeadH = 24;
+  const rowH = 29;
+  const gainCutGap = 10;
+  const sectionGap = 16;
 
-  const rowY = (idx: number) => topPad + idx * rowH + (idx >= gainsCount ? dividerGap : 0);
-  const dividerY = topPad + gainsCount * rowH + dividerGap / 2;
+  const band1HeadY = topPad;
+  const band1StartY = band1HeadY + bandHeadH + 4;
+  const universalRowY = (idx: number) =>
+    band1StartY + idx * rowH + (idx >= universalGainsCount ? gainCutGap : 0);
+  const universalDividerY = band1StartY + universalGainsCount * rowH + gainCutGap / 2;
+
+  const band2HeadY = band1StartY + universalItems.length * rowH + gainCutGap + sectionGap;
+  const band2StartY = band2HeadY + bandHeadH + 4;
+  const occupationRowY = (idx: number) => band2StartY + idx * rowH;
+
+  const svgHeight = band2StartY + occupationItems.length * rowH + 10;
 
   return (
     <section className={styles.card} aria-labelledby="policy-shift-heading">
@@ -294,8 +326,8 @@ export function PolicyShiftChart({ profile, userAge }: PolicyShiftChartProps) {
           {ticks.map((t) => (
             <g key={t} transform={`translate(${x(t)}, 0)`}>
               <line
-                y1={topPad - 4}
-                y2={svgHeight - 8}
+                y1={band1StartY - 4}
+                y2={svgHeight - 6}
                 stroke={t === 0 ? 'var(--ink)' : 'var(--border)'}
                 strokeWidth={t === 0 ? 1.5 : 1}
                 opacity={t === 0 ? 0.75 : 1}
@@ -306,19 +338,47 @@ export function PolicyShiftChart({ profile, userAge }: PolicyShiftChartProps) {
             </g>
           ))}
 
-          {/* Divider between gains and cuts */}
+          {/* Section 1 banner: Every occupation */}
+          <g>
+            <rect x={0} y={band1HeadY} width={width} height={bandHeadH} rx="3" fill="var(--canvas)" />
+            <text x={8} y={band1HeadY + 15.5} className={styles.bandTitle}>
+              EVERY OCCUPATION
+            </text>
+            {!isCompact && (
+              <text x={width - 8} y={band1HeadY + 15.5} textAnchor="end" className={styles.bandHint}>
+                Reshuffles peers inside every ANZSCO code
+              </text>
+            )}
+          </g>
+
+          {/* Subtle divider between gains and cuts in universal band */}
           <line
             x1={0}
-            y1={dividerY}
+            y1={universalDividerY}
             x2={width}
-            y2={dividerY}
+            y2={universalDividerY}
             stroke="var(--border-strong)"
             strokeWidth="1"
             strokeDasharray="3 3"
           />
 
-          {items.map((item, idx) => {
-            const y = rowY(idx);
+          {/* Section 2 banner: Occupation-dependent */}
+          <g>
+            <rect x={0} y={band2HeadY} width={width} height={bandHeadH} rx="3" fill="var(--canvas)" />
+            <text x={8} y={band2HeadY + 15.5} className={styles.bandTitle}>
+              DEPENDS ON YOUR OCCUPATION
+            </text>
+            {!isCompact && (
+              <text x={width - 8} y={band2HeadY + 15.5} textAnchor="end" className={styles.bandHint}>
+                Only shifts rank where PhDs, trades or Priority Skills apply
+              </text>
+            )}
+          </g>
+
+          {[
+            ...universalItems.map((item, idx) => ({ item, y: universalRowY(idx) })),
+            ...occupationItems.map((item, idx) => ({ item, y: occupationRowY(idx) })),
+          ].map(({ item, y }) => {
             const barH = 18;
             const barTop = y + (rowH - barH) / 2;
             const isPos = item.delta > 0;

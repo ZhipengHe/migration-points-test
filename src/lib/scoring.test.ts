@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PROFILE,
+  PEER_POOLS,
   PRESET_PROFILES,
   SAMPLE_APPLICANTS,
   getConfirmedCeiling,
+  getPeerCeiling,
+  inferPeerPool,
   type ApplicantProfile,
 } from '../data/pointsTables';
 import {
   computeAgeOnDate,
   computeScoreLevers,
   dobForAgeOnDate,
+  evaluatePeerPool,
   evaluateProfile,
   evaluateSampleApplicants,
   scoreAge,
@@ -232,5 +236,37 @@ describe('levers and sample evaluation helpers', () => {
       australianWorkMonths: 0,
       english: 'superior',
     });
+  });
+
+  it('verifies all occupation peer pools, ceilings, auto-inference, and Priority 6D.4 simulation', () => {
+    expect(getPeerCeiling('189', 'overall')).toMatchObject({ oldMax: 130, newMax: 180 });
+    expect(getPeerCeiling('189', 'stem-phd')).toMatchObject({ oldMax: 130, newMax: 180 });
+    expect(getPeerCeiling('189', 'degree-sl1')).toMatchObject({ oldMax: 115, newMax: 150 });
+    expect(getPeerCeiling('189', 'tech-sl2')).toMatchObject({ oldMax: 110, newMax: 140 });
+    expect(getPeerCeiling('189', 'trades-sl3')).toMatchObject({ oldMax: 105, newMax: 120 });
+
+    expect(inferPeerPool(DEFAULT_PROFILE)).toBe('degree-sl1');
+    expect(inferPeerPool({ ...DEFAULT_PROFILE, education: 'doctorate' })).toBe('stem-phd');
+    expect(inferPeerPool({ ...DEFAULT_PROFILE, skillLevel: 2 })).toBe('tech-sl2');
+    expect(inferPeerPool({ ...DEFAULT_PROFILE, skillLevel: 3, education: 'aus_trade' })).toBe('trades-sl3');
+
+    for (const pool of PEER_POOLS) {
+      const ceiling = getPeerCeiling('189', pool.id);
+      const evaluated = evaluatePeerPool(pool.id);
+      expect(evaluated).toHaveLength(pool.applicants.length);
+      for (let i = 0; i < pool.applicants.length; i += 1) {
+        expect(evaluated[i].oldTotal).toBe(pool.applicants[i].expectedOld);
+        expect(evaluated[i].newTotal).toBe(pool.applicants[i].expectedNew);
+        expect(evaluated[i].oldTotal).toBeLessThanOrEqual(ceiling.oldMax);
+        expect(evaluated[i].newTotal).toBeLessThanOrEqual(ceiling.newMax);
+      }
+    }
+
+    // Priority skills (6D41) replaces education under Part 6D.4: degree peers jump +30 while PhDs get +0
+    const stemPriority = evaluatePeerPool('stem-phd', { simulatePrioritySkills: true });
+    const freshPhd = stemPriority.find((a) => a.id === 'stem-phd-fresh')!;
+    const midBach = stemPriority.find((a) => a.id === 'stem-mid-bach-5y')!;
+    expect(freshPhd.newTotal).toBe(135);
+    expect(midBach.newTotal).toBe(159);
   });
 });

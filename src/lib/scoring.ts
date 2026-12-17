@@ -13,13 +13,16 @@ import {
   OLD_WORK_COMBINED_CAP,
   PARTNER_BANDS,
   PASS_MARK,
+  PEER_POOLS,
   SAMPLE_APPLICANTS,
   getConfirmedCeiling,
+  getPeerCeiling,
   type ApplicantProfile,
   type EducationLevel,
   type EnglishLevel,
   type LegislationRef,
   type PartnerSituation,
+  type PeerPoolId,
   type SkillLevel,
   type StateGroup,
   type VisaSubclass,
@@ -407,8 +410,11 @@ export function evaluateProfile(profile: ApplicantProfile, ageOverride?: number)
   };
 }
 
+export type ScoreLeverCategory = 'profile' | 'qualification';
+
 export interface ScoreLever {
   id: string;
+  category: ScoreLeverCategory;
   label: string;
   detail: string;
   oldGain: number;
@@ -425,6 +431,7 @@ export function computeScoreLevers(profile: ApplicantProfile): ScoreLever[] {
 
   const candidates: Array<{
     id: string;
+    category: ScoreLeverCategory;
     label: string;
     detail: string;
     mutated: ApplicantProfile;
@@ -435,6 +442,7 @@ export function computeScoreLevers(profile: ApplicantProfile): ScoreLever[] {
   if (profile.english !== 'superior') {
     candidates.push({
       id: 'english-superior',
+      category: 'profile',
       label: 'Reach Superior English',
       detail: 'IELTS 8+ in each component or equivalent',
       mutated: { ...profile, english: 'superior' },
@@ -445,6 +453,7 @@ export function computeScoreLevers(profile: ApplicantProfile): ScoreLever[] {
   if (profile.english === 'competent') {
     candidates.push({
       id: 'english-proficient',
+      category: 'profile',
       label: 'Reach Proficient English',
       detail: 'IELTS 7+ in each component or equivalent',
       mutated: { ...profile, english: 'proficient' },
@@ -459,6 +468,7 @@ export function computeScoreLevers(profile: ApplicantProfile): ScoreLever[] {
     const workBand = NEW_WORK_BANDS.find((b) => b.skillLevel === profile.skillLevel)!;
     candidates.push({
       id: 'work-24m',
+      category: 'profile',
       label: `Reach 24 months Skill Level ${profile.skillLevel} work`,
       detail: `Adds ${needed} more month${needed === 1 ? '' : 's'} (Aus or overseas combined)`,
       mutated: { ...profile, australianWorkMonths: profile.australianWorkMonths + needed },
@@ -468,6 +478,7 @@ export function computeScoreLevers(profile: ApplicantProfile): ScoreLever[] {
   } else if (profile.skillLevel >= 3) {
     candidates.push({
       id: 'work-sl2',
+      category: 'qualification',
       label: 'Qualify in an ANZSCO Skill Level 2 occupation (24m+)',
       detail: 'Skill Levels 3 to 5 earn 0 work points from 1 July 2027',
       mutated: {
@@ -483,6 +494,7 @@ export function computeScoreLevers(profile: ApplicantProfile): ScoreLever[] {
   if (profile.education !== 'doctorate') {
     candidates.push({
       id: 'edu-phd',
+      category: 'qualification',
       label: 'Complete a Doctorate (PhD)',
       detail: 'Replaces current education points in Part 6D.4',
       mutated: { ...profile, education: 'doctorate' },
@@ -498,6 +510,7 @@ export function computeScoreLevers(profile: ApplicantProfile): ScoreLever[] {
   ) {
     candidates.push({
       id: 'edu-bachelor',
+      category: 'qualification',
       label: 'Complete a bachelor or master\'s degree',
       detail: 'Raises Part 6D.4 education from 0/10 to 20 pts',
       mutated: { ...profile, education: 'bachelor_or_masters' },
@@ -509,6 +522,7 @@ export function computeScoreLevers(profile: ApplicantProfile): ScoreLever[] {
   if (!profile.australianStudy) {
     candidates.push({
       id: 'aus-study',
+      category: 'qualification',
       label: 'Meet the Australian study requirement',
       detail: 'At least 2 academic years (92 weeks) CRICOS study in Australia',
       mutated: { ...profile, australianStudy: true },
@@ -520,6 +534,7 @@ export function computeScoreLevers(profile: ApplicantProfile): ScoreLever[] {
   if (!profile.communityLanguage) {
     candidates.push({
       id: 'naati',
+      category: 'profile',
       label: 'Gain NAATI community language credential',
       detail: 'Stays at +5 points under both tables',
       mutated: { ...profile, communityLanguage: true },
@@ -531,6 +546,7 @@ export function computeScoreLevers(profile: ApplicantProfile): ScoreLever[] {
   if (!profile.regionalStudy && (profile.subclass === '190' || profile.subclass === '491')) {
     candidates.push({
       id: 'regional-study',
+      category: 'qualification',
       label: `Regional study (Subclass ${profile.subclass})`,
       detail: 'Live and study in designated regional Australia',
       mutated: { ...profile, regionalStudy: true },
@@ -571,6 +587,7 @@ export function computeScoreLevers(profile: ApplicantProfile): ScoreLever[] {
       const targetBand = PARTNER_BANDS.find((b) => b.id === up.to)!;
       candidates.push({
         id: `partner-${up.to}`,
+        category: 'profile',
         label: up.label,
         detail: up.detail,
         mutated: { ...profile, partner: up.to },
@@ -585,6 +602,7 @@ export function computeScoreLevers(profile: ApplicantProfile): ScoreLever[] {
       const after = evaluateProfile(c.mutated);
       return {
         id: c.id,
+        category: c.category,
         label: c.label,
         detail: c.detail,
         oldGain: after.oldTotal - base.oldTotal,
@@ -633,6 +651,75 @@ export function evaluateSampleApplicants(): EvaluatedSampleApplicant[] {
       newCeilingPct: res.newCeilingPct,
       lines: res.lines,
       profile: sample.profile,
+    };
+  });
+}
+
+export interface EvaluatedPeerApplicant {
+  id: string;
+  name: string;
+  shortLabel: string;
+  compactLabel: string;
+  summary: string;
+  age: number;
+  oldTotal: number;
+  newTotal: number;
+  delta: number;
+  oldCeilingPct: number;
+  newCeilingPct: number;
+  lines: FactorScoreLine[];
+  profile: Omit<ApplicantProfile, 'dob' | 'invitationDate'>;
+}
+
+export function evaluatePeerPool(
+  poolId: PeerPoolId,
+  options?: { simulatePrioritySkills?: boolean },
+): EvaluatedPeerApplicant[] {
+  const pool = PEER_POOLS.find((p) => p.id === poolId) ?? PEER_POOLS[0];
+  const ceiling = getPeerCeiling('189', pool.id);
+  const simulatePriority = Boolean(options?.simulatePrioritySkills);
+
+  return pool.applicants.map((applicant) => {
+    const fullProfile: ApplicantProfile = {
+      ...applicant.profile,
+      prioritySkills: simulatePriority ? true : applicant.profile.prioritySkills,
+      allowPriorityStacking: false,
+      dob: dobForAgeOnDate(applicant.age, '2027-07-01'),
+      invitationDate: '2027-07-01',
+    };
+    const res = evaluateProfile(fullProfile, applicant.age);
+    const effectiveNewTotal = simulatePriority ? res.newTotalWithPending : res.newTotal;
+    const effectiveNewCeiling = simulatePriority ? Math.max(ceiling.newMax, 180) : ceiling.newMax;
+
+    // When simulating Priority Skills (6D41 = 50 pts in Part 6D.4), reflect the non-stacking replacement on lines
+    const adjustedLines = simulatePriority
+      ? res.lines.map((line) => {
+          if (line.id === 'priority_skills' && line.pendingNewPoints > 0) {
+            return {
+              ...line,
+              label: 'Priority 6D41',
+              newPoints: line.pendingNewPoints,
+              delta: line.pendingNewPoints,
+            };
+          }
+          return line;
+        })
+      : res.lines;
+
+    return {
+      id: applicant.id,
+      name: applicant.name,
+      shortLabel: applicant.shortLabel,
+      compactLabel: applicant.compactLabel,
+      summary: applicant.summary,
+      age: applicant.age,
+      oldTotal: res.oldTotal,
+      newTotal: effectiveNewTotal,
+      delta: effectiveNewTotal - res.oldTotal,
+      oldCeilingPct: Math.round((res.oldTotal / ceiling.oldMax) * 100),
+      newCeilingPct: Math.round((effectiveNewTotal / effectiveNewCeiling) * 100),
+      lines: adjustedLines,
+      profile: applicant.profile,
     };
   });
 }

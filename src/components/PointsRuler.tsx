@@ -10,6 +10,7 @@ export interface PointsRulerProps {
   pendingNewPoints?: number;
   oldCeiling?: number;
   newCeiling?: number;
+  maxTag?: string;
   cohortNewScores?: number[];
   maxDomain?: number;
   eligible?: boolean;
@@ -22,8 +23,9 @@ export function PointsRuler({
   pendingNewPoints = 0,
   oldCeiling = 130,
   newCeiling = 180,
+  maxTag,
   cohortNewScores = [],
-  maxDomain = 200,
+  maxDomain,
   eligible = true,
   label = 'Points scale comparing current law and 1 July 2027',
 }: PointsRulerProps) {
@@ -31,8 +33,13 @@ export function PointsRuler({
   const patternId = useId().replace(/:/g, '');
 
   const isNarrow = width < 440;
+  const maxPeerScore = cohortNewScores.length > 0 ? Math.max(...cohortNewScores) : 0;
+  const ceilingDrivenMax = Math.max(
+    140,
+    Math.ceil((Math.max(oldCeiling, newCeiling, maxPeerScore) + 15) / 20) * 20,
+  );
   const effectiveMax = Math.max(
-    maxDomain,
+    maxDomain ?? ceilingDrivenMax,
     Math.ceil((newScore + pendingNewPoints + 20) / 20) * 20,
     Math.ceil((newCeiling + 10) / 20) * 20,
   );
@@ -109,7 +116,7 @@ export function PointsRuler({
         role="img"
         aria-label={
           eligible
-            ? `${label}. Current law: ${oldScore} out of ${oldCeiling} max (current pass mark ${PASS_MARK}). From 1 July 2027: ${newScore} out of ${newCeiling} max${
+            ? `${label}. Current law: ${oldScore} out of ${oldCeiling} ${maxTag ?? 'max'} (current pass mark ${PASS_MARK}). From 1 July 2027: ${newScore} out of ${newCeiling} ${maxTag ?? 'max'}${
                 pendingNewPoints > 0 ? `, plus ${pendingNewPoints} pending points` : ''
               }.`
             : `${label}. Applicant is not eligible because age at invitation is outside 18 to 44.`

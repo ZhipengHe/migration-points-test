@@ -77,7 +77,8 @@
   border-color: var(--ink);
 }
 
-.quickBtnActive {
+.quickBtnActive,
+.quickBtnActive:hover {
   background: var(--ink);
   color: var(--ground);
   border-color: var(--ink);
